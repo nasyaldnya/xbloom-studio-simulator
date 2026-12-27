@@ -86,6 +86,7 @@ const running=()=>slots.some(k=>jobs[k]?.status==='running');
 const localTag=k=>k+' · '+(images[k]?.version||t('empty'));
 const enActions={8100:'Handshake',8001:'Recipe',8002:'Start',8003:'Scale',8006:'Grinder',8007:'Brewer',3500:'Motor',3502:'Calibration',4506:'Water',8012:'Exit grinder',8013:'Exit brewer',8014:'Exit scale',8023:'Screen',8102:'Dose',8104:'Cup',8500:'Tare',40506:'Grinding',40507:'Grind stop',40510:'Pour start',40511:'Pour stop',40512:'End',40513:'End',40521:'Machine info',40523:'µl · float32 LE',20501:'g · float32 LE',10507:'g · float32 LE',40526:'Gear'};
 Object.assign(dict,{
+ overview:['قراءات التحضير','Brew telemetry','冲煮遥测'],
  stage:['الصبّة الحالية','Pour','当前注水段'],progress:['الماء المصبوب','Water progress','注水进度'],
  black:['أسود','Black','黑色'],white:['أبيض','White','白色'],noPhoto:['استورد صور الماكينة من التطبيق الرسمي لتظهر هنا.','Import the official machine photos to display them here.','导入官方设备图片后即可在此显示。']
 });
@@ -277,7 +278,7 @@ function render(){
  if(isBrew()){
   window.renderBrewCharts({
    points,events:ev,signal,duration:end,
-   names:Object.fromEntries(['temp','target','weight','volume','noData'].map(name=>[name,t(name)]))
+   names:Object.fromEntries(['overview','temp','target','weight','volume','noData','time'].map(name=>[name,t(name)]))
   });
  }
  plot('chart',[[points,'#d2edaa']],signal,ev);$('legend').textContent=t(signal===6?'note':'axis');

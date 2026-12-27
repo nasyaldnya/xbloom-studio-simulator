@@ -105,3 +105,16 @@ code,#table th:nth-child(2) { color:var(--lime) } #table th:nth-child(3) { color
  .bar { min-width:0 }
  nav { min-width:0 }
 }
+
+.brew-series-legend { display:flex; flex-wrap:wrap; gap:6px 16px }
+#brew-temperature .brew-series-legend { flex-basis:100% }
+
+.brew-time-axis {
+ position:absolute; inset-inline:57px var(--axis-right); bottom:6px;
+ display:flex; align-items:center; justify-content:space-between;
+ color:var(--dim); font:11px/1.2 Consolas,monospace; white-space:nowrap;
+ pointer-events:none;
+}
+@media(max-width:440px) {
+ .brew-time-axis span:nth-child(even) { display:none }
+}
