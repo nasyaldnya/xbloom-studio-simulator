@@ -86,7 +86,7 @@ const localTag=k=>k+' · '+(images[k]?.version||t('empty'));
 const enActions={8100:'Handshake',8001:'Recipe',8002:'Start',8003:'Scale',8006:'Grinder',8007:'Brewer',3500:'Motor',3502:'Calibration',4506:'Water',8012:'Exit grinder',8013:'Exit brewer',8014:'Exit scale',8023:'Screen',8102:'Dose',8104:'Cup',8500:'Tare',40506:'Grinding',40507:'Grind stop',40510:'Pour start',40511:'Pour stop',40512:'End',40513:'End',40521:'Machine info',40523:'µl · float32 LE',20501:'g · float32 LE',10507:'g · float32 LE',40526:'Gear'};
 Object.assign(dict,{
  stage:['الصبّة الحالية','Pour','当前注水段'],progress:['الماء المصبوب','Water progress','注水进度'],
- black:['أسود','Black','黑色'],white:['أبيض','White','白色'],diagram:['رسم','Diagram','示意图']
+ black:['أسود','Black','黑色'],white:['أبيض','White','白色'],noPhoto:['استورد صور الماكينة من التطبيق الرسمي لتظهر هنا.','Import the official machine photos to display them here.','导入官方设备图片后即可在此显示。']
 });
 const labelsByCode={
 8100:['مصافحة','握手'],8001:['رفع الوصفة','上传配方'],8002:['تشغيل','启动'],8003:['الميزان','电子秤'],8006:['الطاحونة','研磨机'],8007:['الماء','出水'],3500:['المحرك','电机'],3502:['معايرة','校准'],4506:['صب','注水'],8012:['خروج الطاحونة','退出研磨'],8013:['خروج الماء','退出出水'],8014:['خروج الميزان','退出称重'],8023:['الشاشة','屏幕'],8102:['الجرعة','粉量'],8104:['الكوب','杯子'],8500:['تصفير','去皮'],40506:['بدء الطحن','开始研磨'],40507:['توقف الطحن','停止研磨'],40510:['بدء الصب','开始注水'],40511:['توقف الصب','停止注水'],40512:['النهاية','结束'],40513:['النهاية','结束'],40521:['معلومات الماكينة','设备信息'],40526:['موضع الترس','齿轮位置']};
@@ -138,22 +138,118 @@ function files(){
  if($('clear'+k))$('clear'+k).onclick=()=>safe(async()=>{if(running())return;await api('clear/'+k,'');delete images[k];delete jobs[k];if(src==='live'+k)choose('brew');files();menus()});
  }
 }
-function plot(id,series,col){
- const c=$(id),w=c.clientWidth,h=c.clientHeight;if(!w)return;
- const d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);
- const rows=series.flatMap(s=>s[0]);const vals=rows.flatMap(p=>[p[col],col===6&&id==='chart'?p[7]:null]).filter(Number.isFinite);
- const end=Math.max(1000,...rows.map(p=>p[0])),min=Math.min(0,...vals),max=Math.max(1,...vals);
- const x=v=>41+(w-64)*v/end,y=v=>14+(h-43)*(max-v)/(max-min);
- g.font='11px Consolas,monospace';g.fillStyle='#a5b8b6';g.textAlign='right';
- for(let i=0;i<=4;i++){const v=min+(max-min)*i/4;g.strokeStyle='#304245';g.beginPath();g.moveTo(40,y(v));g.lineTo(w-15,y(v));g.stroke();g.fillText(v.toFixed(max<10?1:0),34,y(v)+4)}
- g.textAlign='center';for(let i=0;i<=4;i++)g.fillText(fmt(end*i/4),x(end*i/4),h-6);
- if(!vals.length){g.fillText(t('noData'),w/2,h/2-8);return}
- function line(points,idx,color,dashed){
- g.strokeStyle=color;g.lineWidth=dashed?1.4:2.3;g.setLineDash(dashed?[6,5]:[]);g.beginPath();let move=true;
- for(const p of points){if(!Number.isFinite(p[idx])){move=true;continue}
- g[move?'moveTo':'lineTo'](x(p[0]),y(p[idx]));move=false}g.stroke()}
- for(const [points,color] of series){if(col===6&&id==='chart')line(points,7,'#f7bb86',true);line(points,col,color,false)}
+function plot(id, series, col, events = []) {
+ const canvas = $(id), width = canvas.clientWidth, height = canvas.clientHeight;
+ if (!width) return;
+ const scale = window.devicePixelRatio || 1;
+ canvas.width = width * scale;
+ canvas.height = height * scale;
+ canvas.setAttribute('aria-label', t(names[col]));
+ const ctx = canvas.getContext('2d');
+ ctx.scale(scale, scale);
+ const traces = series.map(([points, color], index) => ({
+  points, color, column: col, label: series.length > 1 ? (index ? 'B' : 'A') : t(names[col])
+ }));
+ if (id === 'chart' && col === 6 && series.length) {
+  traces.push({ points: series[0][0], color: '#f3c888', column: 7, dashed: true, label: t('target') });
+ }
+ const values = traces.flatMap(trace => trace.points.map(p => p[trace.column])).filter(Number.isFinite);
+ const end = Math.max(1000, ...traces.map(trace => trace.points.at(-1)?.[0] || 0));
+ const min = Math.min(0, ...values);
+ const maximum = Math.max(1, ...values);
+ const interval = (maximum - min) / 4;
+ const step = Math.ceil(interval / (10 ** Math.floor(Math.log10(interval)))) * 10 ** Math.floor(Math.log10(interval));
+ const max = min + step * 4;
+ const left = 44, right = width - 20, top = 13, bottom = height - 27;
+ const x = ms => left + (right - left) * ms / end;
+ const y = value => top + (bottom - top) * (max - value) / (max - min);
+ const owner = canvas.parentElement;
+ let tooltip = owner.querySelector('.chart-hover');
+ if (!tooltip) {
+  tooltip = document.createElement('div');
+  tooltip.className = 'chart-hover';
+  tooltip.hidden = true;
+  owner.append(tooltip);
+ }
+ const paint = cursor => {
+  ctx.clearRect(0, 0, width, height);
+  ctx.font = '11px Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#a8a3ae';
+  for (let i = 0; i <= 4; i++) {
+   const value = min + step * i;
+   ctx.strokeStyle = '#302e36';
+   ctx.setLineDash(i ? [3,4] : []);
+   ctx.beginPath(); ctx.moveTo(left, y(value)); ctx.lineTo(right, y(value)); ctx.stroke();
+   ctx.fillText(String(Number(value.toFixed(2))), left - 8, y(value) + 4);
+  }
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) ctx.fillText(fmt(end * i / 4), x(end * i / 4), height - 5);
+  if (!values.length) ctx.fillText(t('noData'), width / 2, height / 2);
+  const stops = events.filter(e => e[1] === 'RX' && e[2] === 40510);
+  stops.forEach(([ms], index) => {
+   ctx.strokeStyle = '#71697c'; ctx.setLineDash([2,5]);
+   ctx.beginPath(); ctx.moveTo(x(ms), top + 12); ctx.lineTo(x(ms), bottom); ctx.stroke();
+   ctx.fillStyle = '#c5becd'; ctx.fillText(String(index + 1), x(ms), top + 8);
+  });
+  for (const trace of traces) {
+   const segments = [];
+   let segment = [];
+   for (const point of trace.points) {
+    if (Number.isFinite(point[trace.column])) segment.push([x(point[0]), y(point[trace.column])]);
+    else if (segment.length) { segments.push(segment); segment = []; }
+   }
+   if (segment.length) segments.push(segment);
+   ctx.strokeStyle = trace.color;
+   ctx.lineWidth = trace.dashed ? 1.3 : 2;
+   ctx.setLineDash(trace.dashed ? [5,5] : []);
+   for (const points of segments) {
+    if (id === 'chart' && !trace.dashed) {
+     const fill = ctx.createLinearGradient(0, top, 0, bottom);
+     fill.addColorStop(0, trace.color + '36');
+     fill.addColorStop(1, trace.color + '00');
+     ctx.beginPath(); ctx.moveTo(points[0][0], bottom);
+     points.forEach(([px,py]) => ctx.lineTo(px,py));
+     ctx.lineTo(points.at(-1)[0], bottom); ctx.closePath();
+     ctx.fillStyle = fill; ctx.fill();
+    }
+    ctx.beginPath(); ctx.moveTo(...points[0]);
+    points.slice(1).forEach(point => ctx.lineTo(...point));
+    ctx.stroke();
+   }
+  }
+  tooltip.hidden = cursor == null || !values.length;
+  if (tooltip.hidden) return;
+  ctx.setLineDash([3,3]); ctx.lineWidth = 1; ctx.strokeStyle = '#a8a3ae';
+  ctx.beginPath(); ctx.moveTo(x(cursor), top); ctx.lineTo(x(cursor), bottom); ctx.stroke();
+  const readings = [];
+  for (const trace of traces) {
+   if (cursor < (trace.points[0]?.[0] ?? Infinity) || cursor > (trace.points.at(-1)?.[0] ?? -1)) continue;
+   const nearest = trace.points.reduce((a,b)=>Math.abs(b[0]-cursor)<Math.abs(a[0]-cursor)?b:a);
+   const value = nearest[trace.column];
+   if (!Number.isFinite(value)) continue;
+   readings.push(trace.label + '  ' + value + ' ' + units[trace.column]);
+   ctx.beginPath(); ctx.arc(x(nearest[0]), y(value), 3.6, 0, Math.PI * 2);
+   ctx.fillStyle = trace.color; ctx.fill();
+  }
+  tooltip.textContent = fmt(cursor) + (readings.length ? '\n' + readings.join('\n') : '');
+  tooltip.style.left = Math.max(4, Math.min(owner.clientWidth - tooltip.offsetWidth - 7, canvas.offsetLeft + x(cursor) + 10)) + 'px';
+  tooltip.style.top = canvas.offsetTop + 12 + 'px';
+ };
+ canvas.onpointermove = event => {
+  canvas.cursorMs = Math.max(0, Math.min(end, end * (event.offsetX - left) / (right - left)));
+  paint(canvas.cursorMs);
+ };
+ canvas.onpointerleave = canvas.onblur = () => { canvas.cursorMs = null; paint(null); };
+ canvas.onkeydown = event => {
+  if (!['ArrowLeft','ArrowRight','Escape'].includes(event.key)) return;
+  event.preventDefault();
+  canvas.cursorMs = event.key === 'Escape' ? null : Math.max(0, Math.min(end, (canvas.cursorMs ?? 0) + (event.key === 'ArrowRight' ? 1 : -1) * end / 20));
+  paint(canvas.cursorMs);
+ };
+ paint(canvas.cursorMs == null ? null : Math.min(end, canvas.cursorMs));
 }
+
 function render(){
  const local=tab==='compare'?pair==='local':live();
  $('mode').textContent=t(tab==='protocol'?'guideBadge':tab==='files'?'local':local?'local':'demo');
@@ -165,7 +261,7 @@ function render(){
  const state=({1:'ready',2:'adjust',3:'water',4:'water',5:'scale',34:'grinding',35:'pour',37:'boot',38:'boot',39:'calibrate'})[last[1]]||'boot';
  const finished=pos>=end&&ds.status==='done';
  $('screen').textContent=finished?t('done'):!['idle','running','done'].includes(ds.status)?t('failure'):!last.length?t(ds.status==='idle'?'idle':'boot'):t(state)+' · '+last[1];
- $('visual').className=($('visual').classList.contains('photo')?'photo ':'')+(finished?'':state==='grinding'?'grinding':state==='pour'?'pouring':'');
+
  $('version').textContent='V'+(live()?images[key()]?.version:version(src));
  $('start').textContent=t(live()?(active?'stop':'run'):playing?'pause':'replay');
  $('start').disabled=busy||live()&&running()&&!active;
@@ -173,8 +269,8 @@ function render(){
  $('time').textContent=fmt(pos)+(live()?'':' / '+fmt(end));$('seek').disabled=live();$('seek').max=end;$('seek').value=pos;
  const pour=ev.filter(row=>row[2]===40510).length;
  const head=src==='brew'?'<div class="metric"><span>'+t('stage')+'</span><b dir="ltr">'+pour+' / 4</b></div><div class="metric"><span>'+t('progress')+'</span><b dir="ltr">'+Math.round((last[4]||0)*100/248)+' <small>%</small></b></div>':'';
- $('metrics').innerHTML=head+(src==='brew'?[4,5,6,7]:[2,3,4,5,6,7]).map(n=>'<div class="metric"><span>'+t(names[n])+'</span><b dir="ltr">'+(last[n]??'—')+' <small>'+units[n]+'</small></b></div>').join('');
- plot('chart',[[points,'#b6f2c8']],signal);$('legend').textContent=t(signal===6?'note':'axis');
+ $('metrics').innerHTML=head+(src==='brew'?[4,5,6,7]:[2,3,4,5,6,7]).map(n=>'<button class="metric '+(signal===n?'active':'')+'" data-signal="'+n+'" aria-pressed="'+(signal===n)+'"><span>'+t(names[n])+'</span><b dir="ltr">'+(last[n]??'—')+' <small>'+units[n]+'</small></b></button>').join('');
+ plot('chart',[[points,'#d2edaa']],signal,ev);$('legend').textContent=t(signal===6?'note':'axis');
  $('count').textContent='BLE · '+ev.length;
  $('packets').innerHTML='<table><thead><tr><th>'+t('time')+'</th><th>TX / RX</th><th>'+t('command')+'</th><th>'+t('status')+'</th><th>'+t('bytes')+'</th></tr></thead><tbody>'+ev.slice(-60).reverse().map(([ms,dir,id,st,p])=>'<tr><td dir="ltr">'+(ms/1000).toFixed(3)+' s</td><td>'+dir+'</td><td dir="ltr">'+id+' · '+(actionMap[id]||'')+'</td><td>'+(st?.toString(16).toUpperCase()||'—')+'</td><td dir="ltr">'+esc(p||'—')+'</td></tr>').join('')+'</tbody></table>';
 }
@@ -197,7 +293,7 @@ function compare(){
  const row=(vals,tag='td')=>'<tr>'+vals.map(v=>'<'+tag+'>'+esc(v)+'</'+tag+'>').join('')+'</tr>';
  $('table').innerHTML='<table>'+row([t('measure'),...labels,t('delta')],'th')+row([t('status'),...ds.map(d=>dict[d.status]?t(d.status):t('failure')),'—'])+
  ['duration','maxRpm','ground','volume','peak','weight'].map((n,i)=>row([t(n)+' ('+['s','rpm','g','ml','°C','g'][i]+')',num(a[i]),num(b[i]),Number.isFinite(a[i])&&Number.isFinite(b[i])?num(b[i]-a[i]):'—'])).join('')+'</table>';
- plot('dual',[[ds[0].points,'#b6f2c8'],[ds[1].points,'#96c6fa']],overlay)
+ plot('dual',[[ds[0].points,'#d2edaa'],[ds[1].points,'#a9bdff']],overlay)
 }
 function choose(k){src=k;playing=false;pos=0;signal=k==='brew'?6:2;menus();render()}
 function save(data){
@@ -224,6 +320,13 @@ $('source').onchange=e=>choose(e.target.value);
 $('scenario').onchange=e=>scenario=e.target.value;
 $('test').onchange=e=>test=e.target.value;
 $('pairSource').onchange=e=>{pair=e.target.value;menus();render()};
+$('metrics').onclick=event=>{
+ const card=event.target.closest('[data-signal]');
+ if(!card)return;
+ signal=Number(card.dataset.signal);
+ $('signal').value=signal;
+ render();
+};
 $('signal').onchange=e=>{signal=+e.target.value;render()};
 $('overlay').onchange=e=>{overlay=+e.target.value;render()};
 $('export').onclick=()=>save({version:$('version').textContent,source:src,...dataset()});
@@ -235,15 +338,16 @@ async function init(){
  const colors=await api('photos');
  if(colors.length){
   $('colors').hidden=false;
-  for(const color of [...colors,'diagram']){
+  for(const color of ['black','white']){
    const btn=document.createElement('button');btn.dataset.i=color;
    btn.onclick=()=>{
-    $('machine').src=color==='diagram'?'/machine.svg':'/'+color+'.png';
-    $('visual').classList.toggle('photo',color!=='diagram');
+    $('machine').src='/'+color+'.png';
+    $('machine').hidden=false;
+    $('visual').querySelector('p').hidden=true;
     for(const el of $('colors').children)el.setAttribute('aria-pressed',el===btn);
-   };$('colors').append(btn)
+   };btn.disabled=!colors.includes(color);$('colors').append(btn)
   }
-  $('colors').firstChild.click()
+  $('colors').querySelector('button:not(:disabled)').click()
  }
  recordings=await (await fetch('/data/trials.json')).json();language();
  setInterval(()=>{

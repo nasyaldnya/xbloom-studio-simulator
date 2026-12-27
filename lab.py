@@ -15,7 +15,7 @@ ADDR = ("127.0.0.1", 8765)
 HOST = "%s:%s" % ADDR
 WEB = Path(__file__).resolve().parent / "web"
 STATIC = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css",
-          "/machine.svg": "machine.svg", "/data/trials.json": "data/trials.json"}
+          "/data/trials.json": "data/trials.json"}
 MIME = {".html":"text/html", ".css":"text/css", ".js":"text/javascript",
         ".svg":"image/svg+xml", ".json":"application/json"}
 
