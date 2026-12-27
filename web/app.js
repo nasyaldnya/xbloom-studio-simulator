@@ -165,10 +165,43 @@ $('share-form').onsubmit = async event => {
   renderShare();
  }
 };
+Object.assign(dict, {
+ logShort:['TX طلب من التطبيق، وRX رد أو إشعار من الفيرموير. الوقت افتراضي.','TX is a client request. RX is a firmware reply or notification. Time is virtual.','TX 是客户端请求，RX 是固件响应或通知。时间为虚拟时间。'],
+ logLink:['طريقة قراءة السجل','How to read the log','如何读日志'],
+ logColumns:['أعمدة السجل','Log columns','日志字段'],
+ logTime:['الثواني منذ بدء المحاكاة. ملف JSON يستخدم الملّي ثانية.','Seconds since the simulation started. JSON uses milliseconds.','自仿真启动起的秒数。JSON 使用毫秒。'],
+ logCode:['معرّف الرسالة بالأرقام العشرية، ويظهر وصفها بجانبه.','Decimal message identifier followed by its meaning.','十进制消息编号及其含义。'],
+ logStatus:['الحالة تظهر بالصيغة السداسية. الشرطة في سطر TX تعني أن هذا السجل لا يضع حالة للطلب.','Shown in hex. A dash on a TX row means no status was logged for the request.','状态为十六进制。TX 行的短横线表示请求没有记录状态。'],
+ logBytes:['بايتات البيانات فقط بصيغة سداسية. الرأس وCRC غير معروضين في الجدول.','Payload bytes in hex. The table omits the frame header and CRC.','十六进制载荷字节。表格省略帧头和 CRC。'],
+ logExample:['مثال من تحضير 530','Worked example from brew 530','530 冲煮示例'],
+ logUpload:['أقرّ الفيرموير استلام الوصفة بالحالة C1.','Firmware acknowledged recipe upload with C1.','固件以 C1 确认已接收配方。'],
+ logUploadTx:['طلب رفع الوصفة.','Client requests recipe upload.','客户端请求上传配方。'],
+ logPour:['بدأت الصبّة الثانية. الحمولة 01000000 تساوي 1 بترتيب Little Endian، والترقيم يبدأ من صفر.','Second pour starts. 01000000 decodes to 1 as LE32. Pour indices start at zero.','第二段注水开始。01000000 按 LE32 解码为 1，段索引从零开始。'],
+ logEnd:['إشارة نهاية الجلسة. راجع حجم الماء في القياسات.','End event. Check the water amount in telemetry.','结束事件。请结合遥测确认水量。'],
+ logExport:['صدّر JSON للحصول على أحداث الجلسة والعينات. تعرض هذه الشاشة أحدث 60 رسالة عند الوقت المختار.','Export JSON for session events and samples. The view shows up to 60 recent messages at the selected time.','导出 JSON 获取会话事件和样本。界面显示选定时间点之前最多 60 条消息。'],
+ logSources:['الماء والميزان يُفكّان من إشعارات البلوتوث في تشغيل 530. خطوط الحرارة تأتي من القيم الداخلية للمتحكم الافتراضي.','On 530, water and scale values are decoded from BLE notifications. The temperature traces come from internal virtual controller values.','530 的水量与称重来自蓝牙通知。温度曲线来自虚拟控制器内部值。'],
+ logFull:['الدليل الكامل والأمثلة على GitHub','Full guide and examples on GitHub','GitHub 完整指南与示例']
+});
+function renderLogGuide() {
+ const rows = [
+  ['26.500 s', 'TX 8001', t('logUploadTx')],
+  ['26.860 s', 'RX 8001 · C1', t('logUpload')],
+  ['94.412 s', 'RX 40510 · 01000000', t('logPour')],
+  ['201.002 s', 'RX 40512 · C1', t('logEnd')]
+ ];
+ const columns = [['time','logTime'],['TX / RX','logShort'],['command','logCode'],['status','logStatus'],['bytes','logBytes']];
+ $('log-guide').innerHTML = '<h2>'+t('logColumns')+'</h2><dl class="log-columns">'
+   + columns.map(([name, desc]) => '<dt>'+t(name)+'</dt><dd>'+t(desc)+'</dd>').join('')
+   + '</dl><h2>'+t('logExample')+'</h2><div class="log-examples"><table><tbody>'
+   + rows.map(([time,code,desc])=>'<tr><td dir="ltr">'+time+'</td><td dir="ltr">'+code+'</td><td>'+desc+'</td></tr>').join('')
+   + '</tbody></table></div><p>'+t('logExport')+'</p><p>'+t('logSources')
+   + '</p><a href="https://github.com/nasyaldnya/xbloom-studio-simulator/blob/main/docs/protocol.md">'+t('logFull')+'</a>';
+}
 const labelsByCode={
 8100:['مصافحة','握手'],8001:['رفع الوصفة','上传配方'],8002:['تشغيل','启动'],8003:['الميزان','电子秤'],8006:['الطاحونة','研磨机'],8007:['الماء','出水'],3500:['المحرك','电机'],3502:['معايرة','校准'],4506:['صب','注水'],8012:['خروج الطاحونة','退出研磨'],8013:['خروج الماء','退出出水'],8014:['خروج الميزان','退出称重'],8023:['الشاشة','屏幕'],8102:['الجرعة','粉量'],8104:['الكوب','杯子'],8500:['تصفير','去皮'],40506:['بدء الطحن','开始研磨'],40507:['توقف الطحن','停止研磨'],40510:['بدء الصب','开始注水'],40511:['توقف الصب','停止注水'],40512:['النهاية','结束'],40513:['النهاية','结束'],40521:['معلومات الماكينة','设备信息'],40526:['موضع الترس','齿轮位置']};
 let actionMap={};
 function language(){
+ renderLogGuide();
  renderShare();
  actionMap=Object.fromEntries(Object.entries(enActions).map(([id,label])=>[id,lang===1?label:labelsByCode[id]?.[lang===0?0:1]||label]));
  $('lang').value=locales[lang];document.documentElement.lang=locales[lang];document.documentElement.dir=lang?'ltr':'rtl';

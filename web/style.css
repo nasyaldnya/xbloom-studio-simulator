@@ -128,3 +128,11 @@ code,#table th:nth-child(2) { color:var(--lime) } #table th:nth-child(3) { color
 .share-recipe dt { color:var(--dim) }
 .share-recipe dd { margin:0; justify-self:start }
 .share-recipe p { margin:8px 0 }
+
+.log-help { margin:8px 0; font-size:13px }
+.log-help button { min-height:28px; padding:2px 9px; font-size:12px }
+.log-columns { display:grid; grid-template-columns:minmax(70px,max-content) 1fr; gap:7px 14px; margin:10px 0 20px }
+.log-columns dt { color:var(--lime) }
+.log-columns dd { margin:0; color:var(--dim) }
+.log-examples { overflow:auto }
+#log-guide a { color:var(--lime) }

@@ -1,6 +1,25 @@
-# Bluetooth LE · بروتوكول البلوتوث · 蓝牙协议
+# دليل المطور · Developer guide · 开发指南
 
 قراءة التجارب في المختبر تبدأ من سجل JSON. تتبع TX من العميل وRX من المتحكم. الفرق بينهما يبيّن زمن الرد على ساعة المحاكي. تصل البيانات إلى UART2 في الشريحة الافتراضية. لا يبث هذا المشروع خدمة لاسلكية حقيقية. يمكن تجربة قارئ على iOS أو macOS أو Windows باستخدام ملف مُصدّر دون الاقتران بأي جهاز.
+
+## كيف تقرأ سجل رسائل البلوتوث؟
+
+| العمود | معناه |
+|---|---|
+| الوقت | الثواني من بدء التشغيل الافتراضي. في JSON يُخزّن بالملّي ثانية. |
+| TX | طلب أرسله العميل. قد يأتي بعده إقرار ثم إشعارات حالة متعددة. |
+| RX | رد أو إشعار من الفيرموير. بعض الإشعارات تأتي تلقائيًا أثناء التحضير. |
+| الأمر | رقم الرسالة بالعشري، مثل 8001 لرفع وصفة. |
+| الحالة | بايت معروض بالسداسي عشري. C1 في RX 8001 يعني أن الفيرموير أقرّ أمر الرفع في هذه التجربة. |
+| الحمولة | البايتات بعد رأس الإطار وقبل CRC، معروضة بالسداسي عشري. الشرطة تعني غياب قيمة معروضة في الحقل. |
+
+حرّك شريط الوقت لحصر الجدول في الرسائل اللي ظهرت حتى اللحظة المختارة. الواجهة تعرض آخر 60 رسالة من هذه المجموعة. زر **تصدير السجل** يحفظ مجموعة الأحداث المختارة للتسجيل الكامل مع عينات المخطط. سجل JSON ملخّص للتجربة وقد يستثني إشعارات القياس المتكررة ومعرّفات الجهاز.
+
+```json
+[94412, "RX", 40510, 193, "01000000"]
+```
+
+هذا حدث بداية الصبّة الثانية عند 94.412 ثانية. القيمة 193 تُعرض بصيغة C1. البايتات `01 00 00 00` تمثل الرقم 1 باستخدام Little Endian، ويبدأ عدّ الصبّات من صفر. عند بناء واجهة تطبيق، استخدم هذا الحدث لتغيير رقم الصبّة، واستخدم 40523 لتحديث الحجم التراكمي.
 
 ## ابدأ بتجربة 530 / Start with firmware 530 / 从 530 开始
 
@@ -40,6 +59,19 @@ All multi-byte integers use little endian. One notification may be a fragment. B
 | 10…N−3 | payload |
 | N−2…N−1 | CRC-16/KERMIT of preceding bytes, init 0, reflected 0x8408 |
 
+## ترتيب الاتصال واختبار التطبيق / Client checklist / 客户端流程
+
+1. جهّز قارئًا لسجل JSON أولًا، وشغّل ملف التسجيل `brew530` محليًا في اختبارات تطبيقك.
+2. عند إضافة BLE، اكتشف خدمة J15 والخصائص الفعلية. فعّل إشعارات FFE2 قبل الكتابة إلى FFE1 كي تستقبل إقرار المصافحة. 8100 يرسل كلمتين LE32 بالقيمتين 185 و1.
+3. افصل انتظار إقرار الأمر عن انتظار حالة الماكينة. بعد 8001 راقب إقرار الرفع. بعد 8002 انتظر أحداث الطحن والصب. في حال مهلة أو انقطاع الاتصال، اقرأ الحالة مجددًا قبل إرسال أمر تشغيل آخر.
+4. اجمع أجزاء الإطار حسب طوله ثم تحقّق من CRC وفك الحمولة. إشعارات القياس قد تصل بين إقرارات الأوامر.
+5. تحقّق من النهاية مع الكمية المتوقعة. في عيّنة 530، 40511 يوقف الصب، و40512 ينهي الدورة. يحوي ملف العيّنة أربع بدايات صب وإجمالي 248 مل.
+6. افصل في واجهة تطبيقك بين قياس وصل من BLE وقيمة مأخوذة من المحاكي. المخطط يعرض حرارة المتحكم وهدفه من المحاكاة. هذه القيم ليست إشارة BLE موثّقة في دورات الاختبار الحالية.
+
+On iOS, map discovery and notifications to Core Bluetooth. On desktop, use the platform BLE APIs or a GATT client and keep frame decoding independent of the transport. A pending write completes at the transport layer before the firmware acknowledgement can be interpreted. Test completion with the sample event sequence.
+
+建议先用 JSON 验证状态机，再接入平台 BLE。写入前订阅 FFE2，按长度组帧并校验 CRC。把命令确认、研磨、注水及结束事件分开处理。
+
 ## Event guide / قراءة الأحداث / 消息
 
 | Code | Observation |
@@ -64,7 +96,7 @@ All multi-byte integers use little endian. One notification may be a fragment. B
 Single runs contain `points`, `events` and `status`. Comparison exports put two runs in `tests`, A then B. Use the included `web/data/trials.json` as fixtures under A, B and brew. Time is virtual milliseconds. No packet timing is inferred from chart index.
 
 - Point = `[ms, screen, rpm, ground_g, water_ml, weight_g, controller_C, target_C]`.
-- Event = `[ms, TX_or_RX, command, status_or_null, payload_hex]`. Only selected events are logged. Frequent water and weight readings are sampled into points. The brew replay includes selected responses only. Its weight column comes from the virtual load model. Missing measurements are null.
+- Event = `[ms, TX_or_RX, command, status_or_null, payload_hex]`. Only selected events are logged. Frequent water and weight readings are sampled into points. The brew replay includes selected responses only. The 500 brew replay uses the virtual load model for weight. The 530 brew replay uses decoded virtual scale notifications. Missing measurements are null.
 - `done` means the scenario's checks ended. It does not certify the sensor model.
 
 ### iOS / macOS · Swift
