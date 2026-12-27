@@ -15,9 +15,12 @@ ADDR = ("127.0.0.1", 8765)
 HOST = "%s:%s" % ADDR
 WEB = Path(__file__).resolve().parent / "web"
 STATIC = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css",
-          "/data/trials.json": "data/trials.json"}
+          "/data/trials.json": "data/trials.json",
+          "/brew-charts.js": "brew-charts.js", "/brew-charts.css": "brew-charts.css",
+          "/brew-charts.js.LEGAL.txt": "brew-charts.js.LEGAL.txt",
+          "/black.png": "photos/black.png", "/white.png": "photos/white.png"}
 MIME = {".html":"text/html", ".css":"text/css", ".js":"text/javascript",
-        ".svg":"image/svg+xml", ".json":"application/json"}
+        ".png":"image/png", ".txt":"text/plain", ".svg":"image/svg+xml", ".json":"application/json"}
 
 
 class Lab:
@@ -86,18 +89,6 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != HOST:
             return self.reply({}, 403)
-        if self.path == "/api/photos":
-            return self.reply([n for n in ("black", "white") if (WEB.parent/"local"/(n+".png")).is_file()])
-        if self.path in ("/black.png", "/white.png"):
-            photo = WEB.parent/"local"/self.path[1:]
-            if photo.is_file():
-                self.send_response(200)
-                self.send_header("Content-Type", "image/png")
-                self.send_header("Content-Length", str(photo.stat().st_size))
-                self.send_header("Cross-Origin-Resource-Policy","same-origin")
-                self.end_headers()
-                self.wfile.write(photo.read_bytes())
-                return
         if self.path in STATIC:
             path = WEB / STATIC[self.path]
             return self.reply(path.read_bytes(), mime=MIME[path.suffix])

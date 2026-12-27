@@ -2,6 +2,24 @@
 
 قراءة التجارب في المختبر تبدأ من سجل JSON. تتبع TX من العميل وRX من المتحكم. الفرق بينهما يبيّن زمن الرد على ساعة المحاكي. تصل البيانات إلى UART2 في الشريحة الافتراضية. لا يبث هذا المشروع خدمة لاسلكية حقيقية. يمكن تجربة قارئ على iOS أو macOS أو Windows باستخدام ملف مُصدّر دون الاقتران بأي جهاز.
 
+## ابدأ بتجربة 530 / Start with firmware 530 / 从 530 开始
+
+افتح المحاكي واختر تسجيل 530. عند تشغيله من البداية يتغير سجل الرسائل والحرارة والوزن والماء مع شريط الزمن. صدّر JSON لتستخدم نفس التجربة عند كتابة التطبيق أو اختبار قارئ القياسات.
+
+| الزمن الافتراضي | الرسالة | ماذا يفعل التطبيق |
+|---:|---|---|
+| 26.500 s | TX 8001 | يرسل الوصفة |
+| 26.860 s | RX 8001 · C1 | يستقبل قبول الرفع |
+| 28.000 s | TX 8002 | يطلب بدء التحضير |
+| 29.451–46.926 s | RX 40506 ثم 40507 | يعرض بدء الطحن وتوقفه |
+| 48.402 / 94.412 / 139.425 / 177.425 s | RX 40510 | يحدّث رقم الصبّة |
+| 196.925 s | RX 40511 | يسجّل توقف الصب |
+| 201.002 s | RX 40512 | يسجّل اكتمال الوصفة عند 248 مل |
+
+Use `web/data/trials.json` → `brew530` as an integration fixture. Start with the TX/RX sequence, then implement the measurement decoder below. Test progression using events and/or the state stream. Weight is read from the virtual scale notifications, water is cumulative, and chart temperatures come from the simulated controller and its target. Those temperatures are not documented as a BLE telemetry field.
+
+使用 `brew530` 回放和导出的 JSON 测试应用。依次检查上传、研磨、四次注水和结束事件。称重和水量来自模拟蓝牙消息。两条温度曲线来自仿真控制器内部读数与目标。
+
 ## Transport / الاتصال / 通信
 
 | Role | UUID |

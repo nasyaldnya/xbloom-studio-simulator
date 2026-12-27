@@ -76,8 +76,9 @@ const names=['','','rpm','ground','volume','weight','temp','target'],units=['','
 const scenarios=['grind','water','scale','brew','calibrate'];
 const slots=['A','B'],live=()=>src.startsWith('live'), key=()=>src.slice(-1);
 const blank=()=>({points:[],events:[],status:'idle'});
+const isBrew = () => src.startsWith('brew') || (live() && jobs[key()]?.scenario === 'brew');
 const dataset=()=> (live()?jobs[key()]:recordings[src])||blank();
-const version=k=>k==='B'?'12.0D.530':'12.0D.500';
+const version=k=>['B','brew530'].includes(k)?'12.0D.530':'12.0D.500';
 const esc=v=>String(v??'—').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
 const fmt=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
 const opts=(id,rows,v)=>{$(id).replaceChildren(...rows.map(([k,s])=>new Option(s,k,false,String(k)===String(v))))};
@@ -101,7 +102,7 @@ function language(){
  files();menus();show(tab);
 }
 function menus(){
- opts('source',[['brew',t('record')+' · 500 · '+t('brew')],...slots.map(k=>[k,t('record')+' · '+version(k).slice(-3)+' · '+t('grind')]),...slots.filter(k=>images[k]?.version).map(k=>['live'+k,localTag(k)])],src);
+ opts('source',[...(recordings.brew530 ? [['brew530',t('record')+' · 530 · '+t('brew')]] : []),['brew',t('record')+' · 500 · '+t('brew')],...slots.map(k=>[k,t('record')+' · '+version(k).slice(-3)+' · '+t('grind')]),...slots.filter(k=>images[k]?.version).map(k=>['live'+k,localTag(k)])],src);
  opts('pairSource',[['demo',t('demo')],['local',t('local')]],pair);
  for(const [id,val] of [['scenario',scenario],['test',test]])opts(id,scenarios.map(k=>[k,t(k)]),val);
  for(const [id,val] of [['signal',signal],['overlay',overlay]])opts(id,[2,3,4,5,6,7].map(k=>[k,t(names[k])]),val);
@@ -268,8 +269,17 @@ function render(){
  $('scenario').disabled=running();$('reset').hidden=live();$('speed').hidden=live();
  $('time').textContent=fmt(pos)+(live()?'':' / '+fmt(end));$('seek').disabled=live();$('seek').max=end;$('seek').value=pos;
  const pour=ev.filter(row=>row[2]===40510).length;
- const head=src==='brew'?'<div class="metric"><span>'+t('stage')+'</span><b dir="ltr">'+pour+' / 4</b></div><div class="metric"><span>'+t('progress')+'</span><b dir="ltr">'+Math.round((last[4]||0)*100/248)+' <small>%</small></b></div>':'';
- $('metrics').innerHTML=head+(src==='brew'?[4,5,6,7]:[2,3,4,5,6,7]).map(n=>'<button class="metric '+(signal===n?'active':'')+'" data-signal="'+n+'" aria-pressed="'+(signal===n)+'"><span>'+t(names[n])+'</span><b dir="ltr">'+(last[n]??'—')+' <small>'+units[n]+'</small></b></button>').join('');
+ const head=isBrew()?'<div class="metric"><span>'+t('stage')+'</span><b dir="ltr">'+pour+' / 4</b></div><div class="metric"><span>'+t('progress')+'</span><b dir="ltr">'+Math.round((last[4]||0)*100/248)+' <small>%</small></b></div>':'';
+ $('metrics').innerHTML=head+(isBrew()?[4,5,6,7]:[2,3,4,5,6,7]).map(n=>'<button class="metric '+(signal===n?'active':'')+'" data-signal="'+n+'" aria-pressed="'+(signal===n)+'"><span>'+t(names[n])+'</span><b dir="ltr">'+(last[n]??'—')+' <small>'+units[n]+'</small></b></button>').join('');
+ $('single-chart').hidden=isBrew();
+ $('brew-temperature').hidden=!isBrew();
+ $('brew-charts').hidden=!isBrew();
+ if(isBrew()){
+  window.renderBrewCharts({
+   points,events:ev,signal,duration:end,
+   names:Object.fromEntries(['temp','target','weight','volume','noData'].map(name=>[name,t(name)]))
+  });
+ }
  plot('chart',[[points,'#d2edaa']],signal,ev);$('legend').textContent=t(signal===6?'note':'axis');
  $('count').textContent='BLE · '+ev.length;
  $('packets').innerHTML='<table><thead><tr><th>'+t('time')+'</th><th>TX / RX</th><th>'+t('command')+'</th><th>'+t('status')+'</th><th>'+t('bytes')+'</th></tr></thead><tbody>'+ev.slice(-60).reverse().map(([ms,dir,id,st,p])=>'<tr><td dir="ltr">'+(ms/1000).toFixed(3)+' s</td><td>'+dir+'</td><td dir="ltr">'+id+' · '+(actionMap[id]||'')+'</td><td>'+(st?.toString(16).toUpperCase()||'—')+'</td><td dir="ltr">'+esc(p||'—')+'</td></tr>').join('')+'</tbody></table>';
@@ -295,7 +305,7 @@ function compare(){
  ['duration','maxRpm','ground','volume','peak','weight'].map((n,i)=>row([t(n)+' ('+['s','rpm','g','ml','°C','g'][i]+')',num(a[i]),num(b[i]),Number.isFinite(a[i])&&Number.isFinite(b[i])?num(b[i]-a[i]):'—'])).join('')+'</table>';
  plot('dual',[[ds[0].points,'#d2edaa'],[ds[1].points,'#a9bdff']],overlay)
 }
-function choose(k){src=k;playing=false;pos=0;signal=k==='brew'?6:2;menus();render()}
+function choose(k){src=k;playing=false;pos=0;signal=k.startsWith('brew')?6:2;menus();render()}
 function save(data){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.download='xbloom-studio-'+Date.now()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
 }
@@ -335,7 +345,7 @@ document.querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>show(e.dataset.
 window.onresize=render;
 dict.guideBadge=['مرجع محلي','Local reference','本地参考'];
 async function init(){
- const colors=await api('photos');
+ const colors=['black','white'];
  if(colors.length){
   $('colors').hidden=false;
   for(const color of ['black','white']){
@@ -349,7 +359,12 @@ async function init(){
   }
   $('colors').querySelector('button:not(:disabled)').click()
  }
- recordings=await (await fetch('/data/trials.json')).json();language();
+ recordings=await (await fetch('/data/trials.json')).json();
+ if(recordings.brew530){
+  src='brew530';
+  pos=recordings.brew530.points.at(-1)[0];
+ }
+ language();
  setInterval(()=>{
  if(!playing||tab!=='view'||live()){previous=performance.now();return}
  const now=performance.now(),end=dataset().points.at(-1)[0];

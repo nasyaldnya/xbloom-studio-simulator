@@ -15,6 +15,14 @@
 
 بعد 40511 وصل 40512. بلغ الحمل الافتراضي نحو 215 غ. نموذج الترشيح يفترض احتجاز غرامين من الماء لكل غرام من البن ويستثني ملء الخط الأولي. لا يُستنتج وزن المشروب الحقيقي من هذا النموذج. وصل الحساس إلى 91° وتجاوزها. ارتفاع القراءة لا يعني ثبات حرارة الكوب. جرّبنا زيادة الفقد الحراري من 0.05 إلى 0.45 واط/كلفن في تجربة مستقلة، وساء خطأ الصبّات الثلاث الأولى. لم نعتمد ذلك التعديل.
 
+## وصفة 530 / 530 brew / 530 冲煮
+
+من إقلاع بارد على 530، أقر الفيرموير الإرسال وبدأ الطحن عند 29.451 ثانية وتوقف عند 46.926 ثانية. نفّذ أربع صبّات بأهداف 91 و90 و90 و88 °C. أكّد 40512 اكتمال التحضير عند 201.002 ثانية افتراضية. بلغ الحجم التراكمي 36 ثم 107 ثم 178 ثم 248 مل. آخر قراءة ميزان كانت 216.43 غ. أعلى عينة حرارة للمتحكم كانت 94.8 °C، مقابل هدف 90 °C في الصبّة الثانية. تجربة تشغيل واحدة على نموذج افتراضي.
+
+The `brew530` recording contains this full cold-start run. The four pours reached 36, 107, 178 and 248 ml cumulatively. The final scale value was 216.43 g. Temperature tracks show the simulated controller reading and setpoint.
+
+530 固件冷启动后完成四次注水，累计 248 毫升，最终称重 216.43 克，完成事件 40512 出现在虚拟时间 201.002 秒。
+
 ## Paired cold boots
 
 The A and B recordings come from this lab's process workers with separate fresh boots and no forced readiness. Grinding uses setting 48, 16 g, 80 requested RPM. Both reached the main screen and produced 16 g in the model.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>xBloom Studio Simulator</title><link rel="stylesheet" href="/style.css"></head>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>xBloom Studio Simulator</title><link rel="stylesheet" href="/brew-charts.css"><link rel="stylesheet" href="/style.css"></head>
 <body><header><div class="wrap bar">
 <strong dir="ltr"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#b6f2c8"/><path d="M12 25C8 9 29 7 29 16C32 32 13 34 12 25M13 29C26 25 14 16 27 11" fill="none" stroke="#122624" stroke-width="2.6"/></svg> xBloom Studio <span>Simulator</span></strong>
 <nav><button data-tab="view" data-i="view"></button><button data-tab="files" data-i="files"></button><button data-tab="compare" data-i="compare"></button><button data-tab="protocol" data-i="protocol"></button></nav>
@@ -14,8 +14,10 @@
 <div id="colors" hidden></div><div class="play"><b id="time" dir="ltr"></b><input type="range" id="seek" min="0" value="0" dir="ltr" aria-label="Timeline"><select id="speed" aria-label="Speed"><option>1×</option><option selected>4×</option><option>12×</option></select></div>
 </article>
 <div class="stack"><div class="metrics" id="metrics"></div>
-<article class="plot"><div class="label"><b data-i="history"></b><select id="signal"></select></div><canvas id="chart" tabindex="0"></canvas><div class="hint" id="legend"></div></article></div>
+<section id="brew-temperature" class="brew-charts dark" hidden></section>
+<article class="plot" id="single-chart"><div class="label"><b data-i="history"></b><select id="signal"></select></div><canvas id="chart" tabindex="0"></canvas><div class="hint" id="legend"></div></article></div>
 </div>
+<section id="brew-charts" class="brew-charts dark" hidden></section>
 <article class="log"><div class="label"><b data-i="stream"></b><span id="count" dir="ltr"></span></div><div id="packets"></div></article>
 </section>
 <section id="files" hidden><p data-i="fileHelp"></p><div id="slots" class="pair"></div><article><h2 data-i="compat"></h2><p data-i="profile"></p><button data-tab="compare" data-i="compare"></button></article></section>
@@ -23,4 +25,4 @@
 <section id="protocol" hidden><article id="guide"></article><article id="dictionary"></article></section>
 <p id="notice" role="status"></p>
 <footer data-i="foot"></footer></main>
-<script src="/app.js"></script></body></html>
+<script src="/brew-charts.js"></script><script src="/app.js"></script></body></html>

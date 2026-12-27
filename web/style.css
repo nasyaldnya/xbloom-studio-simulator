@@ -72,3 +72,36 @@ code,#table th:nth-child(2) { color:var(--lime) } #table th:nth-child(3) { color
  .plot canvas { height:215px } #packets table { min-width:420px }
  #table { overflow:auto }
 }
+.brew-charts {
+ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px;
+ --chart-grid:#34313b; --chart-label:#aaa5b2; --chart-crosshair:#b4a9c9;
+ --chart-tooltip-background:#211f27; --chart-tooltip-foreground:#f4f2ef;
+ --bklit-foreground:#f4f2ef; --bklit-muted-foreground:#aaa5b2; --bklit-border:#393541;
+}
+.brew-charts .brew-panel { margin:0 }
+#brew-temperature .brew-panel { grid-column:1/-1 }
+.brew-panel.selected { border-color:#5d6350 }
+.brew-panel-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:0 3px 8px }
+.brew-panel-title h2 { flex:1 1 130px; font-size:15px }
+.brew-reading { display:flex; align-items:center; gap:6px; font-size:12px; color:#c1bacd }
+.brew-reading i { width:7px; height:7px; border-radius:50%; background:var(--series-color); flex:none }
+.brew-reading b { margin-inline-start:auto; color:var(--series-color); font-variant-numeric:tabular-nums }
+.brew-plot { height:213px; position:relative }
+#brew-temperature .brew-panel .brew-plot { height:285px }
+.brew-tooltip { display:grid; gap:5px; min-width:175px; padding:9px 12px }
+.brew-tooltip strong { color:#eeeaf5; font-size:13px }
+.brew-empty { text-align:center; padding-top:70px }
+@media(max-width:700px) {
+ .brew-charts { grid-template-columns:minmax(0,1fr) }
+ #brew-temperature .brew-panel .brew-plot { height:230px }
+ .brew-panel-title h2 { flex-basis:100% }
+}
+
+#brew-temperature { margin-top:0; display:block }
+.stack { grid-template-columns:minmax(0,1fr) }
+.brew-plot { min-width:0; overflow:hidden }
+@media(max-width:850px) {
+ .grid,.pair { grid-template-columns:minmax(0,1fr) }
+ .bar { min-width:0 }
+ nav { min-width:0 }
+}
