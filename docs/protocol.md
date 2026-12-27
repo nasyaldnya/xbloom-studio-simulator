@@ -99,3 +99,10 @@ for slot in ("A", "B"):
 لا توجد عيّنات موثقة لرسائل الماكينة عبر Wi-Fi. المنفذ المحلي 8765 للواجهة فقط. لا نستنتج عنوان ماكينة أو بروتوكول Wi-Fi من عنوان الخادم المحلي أو من واجهات الشركة السحابية.
 
 Wi-Fi traffic has not been validated. Port 8765 belongs to the local web UI only. 当前未验证 Wi-Fi 数据，8765 仅用于本地网页。
+
+
+### xBloom share links and NFC
+
+The simulator can preview public share links. The local server requests the recipe from xBloom and displays the returned parameters. A link can reference a recipe whose public response has a pour count but no pour data. Preview does not generate a firmware payload for 8001. Exact execution requires the corresponding J15 payload and setup commands, or a validated compiler for those fields.
+
+An NFC tag carrying a standard URL can be opened as a link on the device that reads it. This differs from a Studio card recognized by the machine. The current SPI model does not emulate the Studio NFC reader or its card dialogue.

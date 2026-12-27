@@ -118,3 +118,13 @@ code,#table th:nth-child(2) { color:var(--lime) } #table th:nth-child(3) { color
 @media(max-width:440px) {
  .brew-time-axis span:nth-child(even) { display:none }
 }
+
+.share-recipe { margin:0 0 14px; padding:11px 15px; border:1px solid var(--edge); border-radius:10px; background:var(--panel) }
+.share-recipe summary { cursor:pointer; color:var(--lime); font-weight:600 }
+.share-recipe form { display:grid; gap:5px; margin:12px 0 }
+.share-recipe form div { display:flex; flex-wrap:wrap; gap:8px }
+.share-recipe input { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:8px; padding:7px 10px; flex:1; min-width:200px }
+.share-recipe dl { display:grid; grid-template-columns:max-content 1fr; column-gap:12px; margin:8px 0 }
+.share-recipe dt { color:var(--dim) }
+.share-recipe dd { margin:0; justify-self:start }
+.share-recipe p { margin:8px 0 }

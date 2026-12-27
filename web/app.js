@@ -90,10 +90,86 @@ Object.assign(dict,{
  stage:['الصبّة الحالية','Pour','当前注水段'],progress:['الماء المصبوب','Water progress','注水进度'],
  black:['أسود','Black','黑色'],white:['أبيض','White','白色'],noPhoto:['استورد صور الماكينة من التطبيق الرسمي لتظهر هنا.','Import the official machine photos to display them here.','导入官方设备图片后即可在此显示。']
 });
+Object.assign(dict, {
+ shareTitle:['استيراد وصفة xBloom','Import an xBloom recipe','导入 xBloom 配方'],
+ shareLabel:['رابط المشاركة','Share link','分享链接'],
+ shareLoad:['عرض الوصفة','Preview recipe','预览配方'],
+ sharePending:['جارٍ جلب الوصفة…','Loading recipe…','正在加载配方…'],
+ shareInvalid:['أدخل رابط مشاركة صالحًا من xBloom.','Enter a valid xBloom share link.','请输入有效的 xBloom 分享链接。'],
+ shareFailed:['تعذّر جلب الوصفة من xBloom.','Unable to load the recipe from xBloom.','无法从 xBloom 加载配方。'],
+ shareMissing:['بيانات الصبّات ناقصة في رد xBloom. لا يمكن تشغيل الوصفة بهذه البيانات.','xBloom returned incomplete pour data. This recipe cannot run with these fields.','xBloom 返回的注水数据不完整，无法运行此配方。'],
+ sharePreview:['لمعاينة الوصفة. تشغيلها يتطلب حمولة J15 المترجمة للفيرموير.','Recipe preview. Running it requires a compiled J15 firmware payload.','配方预览。运行需要编译好的 J15 固件载荷。'],
+ dose:['الجرعة','Dose','粉量'], grindSetting:['درجة الطحن','Grind setting','研磨度'],
+ ratio:['نسبة الماء للبن','Water ratio','水粉比'], pourCount:['عدد الصبّات','Pour count','注水段数'],
+ flowRate:['التدفق','Flow','流速'], pauseSeconds:['الانتظار','Pause','等待']
+});
+let shareState = null;
+function renderShare() {
+ const box = $('share-result');
+ box.replaceChildren();
+ if (!shareState) return;
+ const { recipe, message } = shareState;
+ const add = (tag, content, parent = box) => {
+  const node = document.createElement(tag);
+  node.textContent = content;
+  parent.append(node);
+  return node;
+ };
+ if (!recipe) {
+  add('p', t(message));
+  return;
+ }
+ add('h2', recipe.name).dir = 'auto';
+ const fields = [['dose', recipe.dose, 'g'], ['grindSetting', recipe.grind, ''],
+   ['rpm', recipe.rpm, 'rpm'], ['ratio', recipe.ratio, ''], ['pourCount', recipe.pourCount, '']];
+ const summary = add('dl', '');
+ for (const [name, value, unit] of fields) {
+  add('dt', t(name), summary);
+  add('dd', value == null ? '—' : String(value) + (unit ? ' ' + unit : ''), summary).dir = 'ltr';
+ }
+ const complete = recipe.pours.length > 0
+  && (recipe.pourCount == null || recipe.pours.length === recipe.pourCount)
+  && recipe.pours.every(p => p.volume != null && p.temperature != null);
+ add('p', t(complete ? 'sharePreview' : 'shareMissing'));
+ if (!recipe.pours.length) return;
+ const table = add('table', '');
+ const columns = [['volume','volume','ml'], ['temp','temperature','°C'],
+   ['flowRate','flowRate','ml/s'], ['pauseSeconds','pausing','s']];
+ const title = add('tr','',table.createTHead());
+ add('th','#',title);
+ columns.forEach(([name]) => add('th', t(name), title));
+ const body = table.createTBody();
+ recipe.pours.forEach((pour, i) => {
+  const row = add('tr','',body);
+  add('td', i + 1, row);
+  columns.forEach(([,key,unit]) => add('td', pour[key] == null ? '—' : pour[key] + ' ' + unit, row).dir = 'ltr');
+ });
+}
+$('share-form').onsubmit = async event => {
+ event.preventDefault();
+ const button = $('share-form').querySelector('button');
+ button.disabled = true;
+ shareState = { message:'sharePending' };
+ renderShare();
+ try {
+  const response = await fetch('/api/share', {
+   method:'POST', headers:{ 'X-J15':'local' }, body:$('share-url').value,
+  });
+  const data = await response.json();
+  shareState = response.ok ? { recipe:data } :
+   { message:data.error === 'invalid_share' ? 'shareInvalid' : 'shareFailed' };
+ } catch {
+  shareState = { message:'shareFailed' };
+ } finally {
+  button.disabled = false;
+  renderShare();
+ }
+};
 const labelsByCode={
 8100:['مصافحة','握手'],8001:['رفع الوصفة','上传配方'],8002:['تشغيل','启动'],8003:['الميزان','电子秤'],8006:['الطاحونة','研磨机'],8007:['الماء','出水'],3500:['المحرك','电机'],3502:['معايرة','校准'],4506:['صب','注水'],8012:['خروج الطاحونة','退出研磨'],8013:['خروج الماء','退出出水'],8014:['خروج الميزان','退出称重'],8023:['الشاشة','屏幕'],8102:['الجرعة','粉量'],8104:['الكوب','杯子'],8500:['تصفير','去皮'],40506:['بدء الطحن','开始研磨'],40507:['توقف الطحن','停止研磨'],40510:['بدء الصب','开始注水'],40511:['توقف الصب','停止注水'],40512:['النهاية','结束'],40513:['النهاية','结束'],40521:['معلومات الماكينة','设备信息'],40526:['موضع الترس','齿轮位置']};
 let actionMap={};
 function language(){
+ renderShare();
  actionMap=Object.fromEntries(Object.entries(enActions).map(([id,label])=>[id,lang===1?label:labelsByCode[id]?.[lang===0?0:1]||label]));
  $('lang').value=locales[lang];document.documentElement.lang=locales[lang];document.documentElement.dir=lang?'ltr':'rtl';
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));

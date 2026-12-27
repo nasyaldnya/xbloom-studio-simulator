@@ -10,6 +10,7 @@ from pathlib import Path
 
 from engine import SCENARIOS, worker
 from profiles import identify, LIMIT
+from share_recipe import fetch as fetch_shared_recipe
 
 ADDR = ("127.0.0.1", 8765)
 HOST = "%s:%s" % ADDR
@@ -105,6 +106,15 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 <= size <= LIMIT:
                 raise ValueError()
+            if self.path == "/api/share":
+                if not 1 <= size <= 2048:
+                    return self.reply({"error":"invalid_share"}, 400)
+                lab.last = time.monotonic()
+                try:
+                    return self.reply(fetch_shared_recipe(self.rfile.read(size).decode("utf-8")))
+                except (ValueError, OSError, AttributeError) as exc:
+                    error = "invalid_share" if str(exc) == "invalid_share" else "share_unavailable"
+                    return self.reply({"error":error}, 400)
             _, api, action, slot = self.path.split("/")
             if api != "api" or slot not in ("A", "B"):
                 raise ValueError()

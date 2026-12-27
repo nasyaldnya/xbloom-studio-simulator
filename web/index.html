@@ -8,6 +8,12 @@
 <div class="lead"><div><h1 id="title"></h1></div><span class="badge" id="mode"></span></div>
 <section id="view">
 <div class="controls"><select id="source"></select><select id="scenario"></select><button id="start" class="primary"></button><button id="reset" data-i="reset"></button><button class="end" id="export" data-i="export"></button></div>
+<details id="share-recipe" class="share-recipe">
+<summary data-i="shareTitle"></summary>
+<form id="share-form"><label for="share-url" data-i="shareLabel"></label>
+<div><input id="share-url" type="url" dir="ltr" maxlength="2048" required placeholder="https://share-h5.xbloom.com/?id=…"><button class="primary" data-i="shareLoad"></button></div></form>
+<div id="share-result" role="status"></div>
+</details>
 <div class="grid">
 <article class="scene"><div class="label"><span id="version" dir="ltr"></span><b id="screen"></b></div>
 <div id="visual"><img id="machine" alt="xBloom Studio J15" hidden><p data-i="noPhoto"></p></div>
