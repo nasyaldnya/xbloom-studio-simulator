@@ -9,6 +9,17 @@ EVENTS = {8100, 8001, 8002, 8003, 8006, 8007, 3500, 3502, 4506, 8012, 8013,
 PRESET = bytes.fromhex("20 245B0200E4005A1E 475A0202ED000023 475A0100ED000023 4658010000000023 309B")
 
 
+def brew_outcome(seen, pours, water):
+    """Classify the bundled four-pour scenario on the evidence it expects."""
+    if 40512 in seen:
+        if {40506, 40507, 40511} <= seen and pours == 4 and water == 248:
+            return "done"
+        return "incomplete"
+    if 40513 in seen:
+        return "unconfirmed end"
+    return None
+
+
 def run(image, scenario, emit):
     from machine.virtual_j15 import VirtualJ15
     vm = VirtualJ15(image)
@@ -122,10 +133,12 @@ def run(image, scenario, emit):
         if scenario == "water" and 40511 in seen and water >= 50:
             send(8013)
             return
-        if scenario == "brew" and seen & {40512, 40513}:
-            if {40506, 40507, 40511} <= seen and pours == 4 and water == 248:
+        if scenario == "brew":
+            outcome = brew_outcome(seen, pours, water)
+            if outcome == "done":
                 return
-            raise RuntimeError("incomplete")
+            if outcome:
+                raise RuntimeError(outcome)
     raise RuntimeError("timeout")
 
 

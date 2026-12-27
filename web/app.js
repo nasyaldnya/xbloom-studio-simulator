@@ -70,7 +70,9 @@ guide|استخدم السجل المصدّر لبناء قارئ بيانات ع
 ack|الإقرار وحده لا يثبت انتهاء العملية. راقب أحداث البدء والتوقف والكميات والنهاية.|Acknowledgement alone does not prove completion. Check start, stop, volume and end events.|确认响应并不代表完成。请检查开始、停止、水量和结束事件。
 `.trim().split('\n').map(line=>{const [k,...v]=line.split('|');return [k,v]}));
 const locales=['ar','en','zh'];
-let lang=locales.indexOf(localStorage.getItem('lang')||'ar'),tab='view',src='brew',scenario='grind',pair='demo',test='grind';
+let lang=locales.indexOf(localStorage.getItem('lang'));
+if(lang<0)lang=locales.indexOf('en');
+let tab='view',src='brew',scenario='grind',pair='demo',test='grind';
 let recordings={},images={},jobs={},pos=108000,playing=false,signal=6,overlay=2,busy=false,previous=0;
 const t=k=>dict[k]?.[lang]||k;
 const names=['','','rpm','ground','volume','weight','temp','target'],units=['','','rpm','g','ml','g','°C','°C'];
@@ -85,7 +87,7 @@ const fmt=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor
 const opts=(id,rows,v)=>{$(id).replaceChildren(...rows.map(([k,s])=>new Option(s,k,false,String(k)===String(v))))};
 const running=()=>slots.some(k=>jobs[k]?.status==='running');
 const localTag=k=>k+' · '+(images[k]?.version||t('empty'));
-const enActions={8100:'Handshake',8001:'Recipe',8002:'Start',8003:'Scale',8006:'Grinder',8007:'Brewer',3500:'Motor',3502:'Calibration',4506:'Water',8012:'Exit grinder',8013:'Exit brewer',8014:'Exit scale',8023:'Screen',8102:'Dose',8104:'Cup',8500:'Tare',40506:'Grinding',40507:'Grind stop',40510:'Pour start',40511:'Pour stop',40512:'End',40513:'End',40521:'Machine info',40523:'µl · float32 LE',20501:'g · float32 LE',10507:'g · float32 LE',40526:'Gear'};
+const enActions={8100:'Handshake',8001:'Recipe',8002:'Start',8003:'Scale',8006:'Grinder',8007:'Brewer',3500:'Motor',3502:'Calibration',4506:'Water',8012:'Exit grinder',8013:'Exit brewer',8014:'Exit scale',8023:'Screen',8102:'Dose',8104:'Brew setup',8500:'Tare',40506:'Grinding',40507:'Grind stop',40510:'Pour start',40511:'Pour stop',40512:'End',40513:'Unconfirmed end',40521:'Machine info',40523:'µl · float32 LE',20501:'g · float32 LE',10507:'g · float32 LE',40526:'Gear'};
 Object.assign(dict,{
  overview:['قراءات التحضير','Brew telemetry','冲煮遥测'],
  stage:['الصبّة الحالية','Pour','当前注水段'],progress:['الماء المصبوب','Water progress','注水进度'],
@@ -198,10 +200,10 @@ function renderLogGuide() {
    + rows.map(([time,code,desc])=>'<tr><td dir="ltr">'+time+'</td><td dir="ltr">'+code+'</td><td>'+desc+'</td></tr>').join('')
    + '</tbody></table></div><p>'+t('logExport')+'</p><p>'+t('logSources')
    + '</p><a href="https://github.com/nasyaldnya/xbloom-studio-simulator/blob/main/docs/'
-   + (lang === 2 ? 'protocol.zh-CN.md' : 'protocol.md') + '">'+t('logFull')+'</a>';
+   + (['protocol.ar.md', 'protocol.md', 'protocol.zh-CN.md'][lang]) + '">'+t('logFull')+'</a>';
 }
 const labelsByCode={
-8100:['مصافحة','握手'],8001:['رفع الوصفة','上传配方'],8002:['تشغيل','启动'],8003:['الميزان','电子秤'],8006:['الطاحونة','研磨机'],8007:['الماء','出水'],3500:['المحرك','电机'],3502:['معايرة','校准'],4506:['صب','注水'],8012:['خروج الطاحونة','退出研磨'],8013:['خروج الماء','退出出水'],8014:['خروج الميزان','退出称重'],8023:['الشاشة','屏幕'],8102:['الجرعة','粉量'],8104:['الكوب','杯子'],8500:['تصفير','去皮'],40506:['بدء الطحن','开始研磨'],40507:['توقف الطحن','停止研磨'],40510:['بدء الصب','开始注水'],40511:['توقف الصب','停止注水'],40512:['النهاية','结束'],40513:['النهاية','结束'],40521:['معلومات الماكينة','设备信息'],40526:['موضع الترس','齿轮位置']};
+8100:['مصافحة','握手'],8001:['رفع الوصفة','上传配方'],8002:['تشغيل','启动'],8003:['الميزان','电子秤'],8006:['الطاحونة','研磨机'],8007:['الماء','出水'],3500:['المحرك','电机'],3502:['معايرة','校准'],4506:['صب','注水'],8012:['خروج الطاحونة','退出研磨'],8013:['خروج الماء','退出出水'],8014:['خروج الميزان','退出称重'],8023:['الشاشة','屏幕'],8102:['الجرعة','粉量'],8104:['تهيئة التحضير','冲煮设置'],8500:['تصفير','去皮'],40506:['بدء الطحن','开始研磨'],40507:['توقف الطحن','停止研磨'],40510:['بدء الصب','开始注水'],40511:['توقف الصب','停止注水'],40512:['النهاية','结束'],40513:['نهاية غير مؤكدة','结束未确认'],40521:['معلومات الماكينة','设备信息'],40526:['موضع الترس','齿轮位置']};
 let actionMap={};
 function language(){
  renderLogGuide();

@@ -1,6 +1,6 @@
 # xBloom Studio Simulator
 
-[العربية](#العربية) · [English](#english) · [简体中文](#简体中文) · [دليل المطور · Developer guide](docs/protocol.md) · [简体中文开发指南](docs/protocol.zh-CN.md) · [Experiments](docs/experiments.md)
+[Developer guide (English)](docs/protocol.md) · [دليل المطور بالعربية](docs/protocol.ar.md) · [简体中文开发指南](docs/protocol.zh-CN.md) · [Compatibility notes](docs/interop.md) · [Experiments](docs/experiments.md)
 
 Unofficial local simulator for the **xBloom Studio J15 coffee machine**. Replay a four-pour brew, inspect Bluetooth LE events, or compare two firmware images against the same virtual grinder, water and scale models.
 
@@ -9,6 +9,8 @@ Unofficial local simulator for the **xBloom Studio J15 coffee machine**. Replay 
 [**جرّب وصفة 530 مباشرة · Play the 530 demo · 在线体验 530**](https://nasyaldnya.github.io/xbloom-studio-simulator/)
 
 ## العربية
+
+[دليل المطور بالعربية](docs/protocol.ar.md)
 
 ![وصفة 530 ومخططات الحرارة والميزان والماء](docs/brew-530-ar.png)
 
@@ -30,11 +32,13 @@ python -m venv .venv
 1. **محاكي الماكينة** يعرض تسجيل تحضير 248 مل على 530 و500 وتسجيلَي طحن 16 غ على 500 و530. يمكن تغيير السرعة وتصدير JSON. الشرطة تعني أن القياس غير متاح.
 2. **البرامج الثابتة** تتيح اختيار ملف BIN محلي لكل خانة. يُفحص الحجم وبصمة SHA-256 ومتجه الإقلاع وجدول الحساس. يوجد تعريف جاهز لكل من 12.0D.500 و12.0D.530. راجع [إضافة تعريف محلي](docs/profiles.md) للإصدارات الأخرى.
 3. **مقارنة إصدارين** اختر المحاكاة المحلية بعد تحميل الصورتين ثم اختر السيناريو وشغّله. كل إصدار يقلع من البارد في عملية مستقلة. قارن الإشارات على الرسم وتوقيت أحداث البلوتوث. قد تستغرق المحاكاة عدة دقائق.
-4. **دليل المطور** يشرح GATT وUART2 وشكل الإطار. راجع [دليل البروتوكول والأمثلة](docs/protocol.md) لبناء قارئ على iPhone أو سطح المكتب. لا تتوفر قراءات Wi-Fi مؤكدة حتى الآن.
+4. **دليل المطور** يشرح GATT وUART2 وشكل الإطار. راجع [دليل البروتوكول والأمثلة](docs/protocol.ar.md) لبناء قارئ على iPhone أو سطح المكتب. لا تتوفر قراءات Wi-Fi مؤكدة حتى الآن.
 
 صور xBloom Studio باللونين الأسود والأبيض مرفقة في المشروع وتظهر تلقائيًا.
 
 ## English
+
+[Primary developer guide](docs/protocol.md) · [Community protocol comparison](docs/interop.md)
 
 ![530 brew with controller temperature, scale and water charts](docs/brew-530-en.png)
 

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from engine import PRESET
+from engine import PRESET, brew_outcome
 from profiles import identify, load_verified_firmware
 from wireless.ble_bridge import BleBridge, crc16_kermit
 
@@ -44,7 +44,21 @@ class LabTests(unittest.TestCase):
     def test_four_pours(self):
         self.assertEqual(len(PRESET),35)
         self.assertEqual(list(PRESET[1:33:8]),[36,71,71,70])
-        trace = self.data["brew"]
-        self.assertEqual(trace["points"][-1][4],248)
-        self.assertEqual([e[2] for e in trace["events"] if e[2] in (8001,8002,40506,40507,40510,40511,40512)],
-                         [8001,8002,40506,40507,40510,40510,40510,40510,40511,40512])
+        sequence = [8001,8002,40506,40507,40510,40510,40510,40510,40511,40512]
+        for name in ("brew", "brew530"):
+            with self.subTest(recording=name):
+                trace = self.data[name]
+                rx = [event for event in trace["events"] if event[1] == "RX" and event[3] == 193]
+                codes = [event[2] for event in rx if event[2] in sequence]
+                self.assertEqual(codes, sequence)
+                stages = [int.from_bytes(bytes.fromhex(event[4]), "little")
+                          for event in rx if event[2] == 40510]
+                self.assertEqual(stages, [0, 1, 2, 3])
+                self.assertEqual(brew_outcome(set(codes), len(stages), trace["points"][-1][4]), "done")
+
+    def test_brew_requires_confirmed_completion(self):
+        progress = {40506, 40507, 40511}
+        self.assertIsNone(brew_outcome(progress, 4, 248))
+        self.assertEqual(brew_outcome(progress | {40513}, 4, 248), "unconfirmed end")
+        self.assertEqual(brew_outcome(progress | {40512}, 4, 247), "incomplete")
+        self.assertEqual(brew_outcome(progress | {40512}, 4, 248), "done")
