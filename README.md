@@ -1,6 +1,6 @@
 # xBloom Studio Simulator
 
-[العربية](#العربية) · [English](#english) · [简体中文](#简体中文) · [دليل المطور · Developer guide · 开发指南](docs/protocol.md) · [Experiments](docs/experiments.md)
+[العربية](#العربية) · [English](#english) · [简体中文](#简体中文) · [دليل المطور · Developer guide](docs/protocol.md) · [简体中文开发指南](docs/protocol.zh-CN.md) · [Experiments](docs/experiments.md)
 
 Unofficial local simulator for the **xBloom Studio J15 coffee machine**. Replay a four-pour brew, inspect Bluetooth LE events, or compare two firmware images against the same virtual grinder, water and scale models.
 
@@ -43,6 +43,8 @@ Use the installation table above, then open [the local lab](http://127.0.0.1:876
 The simulator includes the official black and white xBloom Studio photos. The simulator displays them automatically.
 
 ## 简体中文
+
+[阅读简体中文开发指南](docs/protocol.zh-CN.md)
 
 ![530 固件的温度、称重与注水曲线](docs/brew-530-zh.png)
 

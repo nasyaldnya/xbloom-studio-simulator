@@ -181,6 +181,7 @@ Object.assign(dict, {
  logEnd:['إشارة نهاية الجلسة. راجع حجم الماء في القياسات.','End event. Check the water amount in telemetry.','结束事件。请结合遥测确认水量。'],
  logExport:['صدّر JSON للحصول على أحداث الجلسة والعينات. تعرض هذه الشاشة أحدث 60 رسالة عند الوقت المختار.','Export JSON for session events and samples. The view shows up to 60 recent messages at the selected time.','导出 JSON 获取会话事件和样本。界面显示选定时间点之前最多 60 条消息。'],
  logSources:['الماء والميزان يُفكّان من إشعارات البلوتوث في تشغيل 530. خطوط الحرارة تأتي من القيم الداخلية للمتحكم الافتراضي.','On 530, water and scale values are decoded from BLE notifications. The temperature traces come from internal virtual controller values.','530 的水量与称重来自蓝牙通知。温度曲线来自虚拟控制器内部值。'],
+ replayFoot:['إعادة تشغيل بيانات مسجّلة · التوقيت افتراضي','Recorded replay · virtual time','实验记录回放 · 虚拟时间'],
  logFull:['الدليل الكامل والأمثلة على GitHub','Full guide and examples on GitHub','GitHub 完整指南与示例']
 });
 function renderLogGuide() {
@@ -196,7 +197,8 @@ function renderLogGuide() {
    + '</dl><h2>'+t('logExample')+'</h2><div class="log-examples"><table><tbody>'
    + rows.map(([time,code,desc])=>'<tr><td dir="ltr">'+time+'</td><td dir="ltr">'+code+'</td><td>'+desc+'</td></tr>').join('')
    + '</tbody></table></div><p>'+t('logExport')+'</p><p>'+t('logSources')
-   + '</p><a href="https://github.com/nasyaldnya/xbloom-studio-simulator/blob/main/docs/protocol.md">'+t('logFull')+'</a>';
+   + '</p><a href="https://github.com/nasyaldnya/xbloom-studio-simulator/blob/main/docs/'
+   + (lang === 2 ? 'protocol.zh-CN.md' : 'protocol.md') + '">'+t('logFull')+'</a>';
 }
 const labelsByCode={
 8100:['مصافحة','握手'],8001:['رفع الوصفة','上传配方'],8002:['تشغيل','启动'],8003:['الميزان','电子秤'],8006:['الطاحونة','研磨机'],8007:['الماء','出水'],3500:['المحرك','电机'],3502:['معايرة','校准'],4506:['صب','注水'],8012:['خروج الطاحونة','退出研磨'],8013:['خروج الماء','退出出水'],8014:['خروج الميزان','退出称重'],8023:['الشاشة','屏幕'],8102:['الجرعة','粉量'],8104:['الكوب','杯子'],8500:['تصفير','去皮'],40506:['بدء الطحن','开始研磨'],40507:['توقف الطحن','停止研磨'],40510:['بدء الصب','开始注水'],40511:['توقف الصب','停止注水'],40512:['النهاية','结束'],40513:['النهاية','结束'],40521:['معلومات الماكينة','设备信息'],40526:['موضع الترس','齿轮位置']};
@@ -207,6 +209,7 @@ function language(){
  actionMap=Object.fromEntries(Object.entries(enActions).map(([id,label])=>[id,lang===1?label:labelsByCode[id]?.[lang===0?0:1]||label]));
  $('lang').value=locales[lang];document.documentElement.lang=locales[lang];document.documentElement.dir=lang?'ltr':'rtl';
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ if(replayOnly)document.querySelector('footer').textContent=t('replayFoot');
  for(const id of ['source','scenario','pairSource','test','signal','overlay'])$(id).setAttribute('aria-label',t(({source:'files',scenario:'run',pairSource:'compare',test:'run',signal:'measure',overlay:'measure'})[id]));
  $('guide').innerHTML='<h2>Bluetooth LE · UART2</h2><p>'+t('guide')+'</p>'+['Service · 0000e0ff-3c17-d293-8e48-14fe2e4da212','FFE1 · 0000ffe1-0000-1000-8000-00805f9b34fb · TX','FFE2 · 0000ffe2-0000-1000-8000-00805f9b34fb · RX','58 | device | function | code LE16 | size LE32 | status | payload | CRC-16/KERMIT LE16'].map(s=>'<code>'+s+'</code><br>').join('')+'<p>'+t('ack')+'</p><h2>Wi-Fi</h2><p>'+t('wifi')+'</p>';
  $('dictionary').innerHTML='<h2>'+t('command')+'</h2><table>'+Object.entries(actionMap).map(([k,v])=>'<tr><td>'+k+'</td><td dir="ltr">'+v+'</td></tr>').join('')+'</table>';
