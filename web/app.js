@@ -1,5 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const replayOnly = document.documentElement.dataset.deployment === 'pages';
 const dict=Object.fromEntries(`
 view|محاكي الماكينة|Simulator|模拟器
 files|البرامج الثابتة|Firmware|固件
@@ -213,7 +214,8 @@ function language(){
 }
 function menus(){
  opts('source',[...(recordings.brew530 ? [['brew530',t('record')+' · 530 · '+t('brew')]] : []),['brew',t('record')+' · 500 · '+t('brew')],...slots.map(k=>[k,t('record')+' · '+version(k).slice(-3)+' · '+t('grind')]),...slots.filter(k=>images[k]?.version).map(k=>['live'+k,localTag(k)])],src);
- opts('pairSource',[['demo',t('demo')],['local',t('local')]],pair);
+ opts('pairSource',replayOnly ? [['demo',t('demo')]] : [['demo',t('demo')],['local',t('local')]],pair);
+ $('pairSource').hidden=replayOnly;
  for(const [id,val] of [['scenario',scenario],['test',test]])opts(id,scenarios.map(k=>[k,t(k)]),val);
  for(const [id,val] of [['signal',signal],['overlay',overlay]])opts(id,[2,3,4,5,6,7].map(k=>[k,t(names[k])]),val);
  $('scenario').hidden=!live();$('test').hidden=pair==='demo';
@@ -456,12 +458,16 @@ window.onresize=render;
 dict.guideBadge=['مرجع محلي','Local reference','本地参考'];
 async function init(){
  const colors=['black','white'];
+ if(replayOnly){
+  $('share-recipe').hidden=true;
+  document.querySelector('nav [data-tab="files"]').hidden=true;
+ }
  if(colors.length){
   $('colors').hidden=false;
   for(const color of ['black','white']){
    const btn=document.createElement('button');btn.dataset.i=color;
    btn.onclick=()=>{
-    $('machine').src='/'+color+'.png';
+    $('machine').src=(replayOnly ? './photos/' : './')+color+'.png';
     $('machine').hidden=false;
     $('visual').querySelector('p').hidden=true;
     for(const el of $('colors').children)el.setAttribute('aria-pressed',el===btn);
@@ -469,7 +475,7 @@ async function init(){
   }
   $('colors').querySelector('button:not(:disabled)').click()
  }
- recordings=await (await fetch('/data/trials.json')).json();
+ recordings=await (await fetch('./data/trials.json')).json();
  if(recordings.brew530){
   src='brew530';
   pos=recordings.brew530.points.at(-1)[0];
@@ -481,6 +487,7 @@ async function init(){
  pos=Math.min(end,pos+(now-previous)*parseFloat($('speed').value));previous=now;
  if(pos>=end)playing=false;render()
  },150);
+ if(replayOnly)return;
  let polling=false;
  setInterval(async()=>{
  if(polling||busy)return;polling=true;
