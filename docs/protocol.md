@@ -1,0 +1,83 @@
+# Bluetooth LE · بروتوكول البلوتوث · 蓝牙协议
+
+قراءة التجارب في المختبر تبدأ من سجل JSON. تتبع TX من العميل وRX من المتحكم. الفرق بينهما يبيّن زمن الرد على ساعة المحاكي. تصل البيانات إلى UART2 في الشريحة الافتراضية. لا يبث هذا المشروع خدمة لاسلكية حقيقية. يمكن تجربة قارئ على iOS أو macOS أو Windows باستخدام ملف مُصدّر دون الاقتران بأي جهاز.
+
+## Transport / الاتصال / 通信
+
+| Role | UUID |
+|---|---|
+| Service | `0000e0ff-3c17-d293-8e48-14fe2e4da212` |
+| FFE1 · client writes | `0000ffe1-0000-1000-8000-00805f9b34fb` |
+| FFE2 · client notifications | `0000ffe2-0000-1000-8000-00805f9b34fb` |
+
+All multi-byte integers use little endian. One notification may be a fragment. Buffer bytes until the declared total length is available. Reject frames outside 12–1024 bytes, reject bad CRC and keep the remainder for the next frame. The simulator's parser lives in [ble_bridge.py](../wireless/ble_bridge.py).
+
+| Byte | Meaning |
+|---|---|
+| 0 | 0x58 |
+| 1, 2 | device and function bytes |
+| 3…4 | unsigned command ID |
+| 5…8 | total frame length, including CRC |
+| 9 | status. 0xC1 is common in replies. Some settings use 0xC2 |
+| 10…N−3 | payload |
+| N−2…N−1 | CRC-16/KERMIT of preceding bytes, init 0, reflected 0x8408 |
+
+## Event guide / قراءة الأحداث / 消息
+
+| Code | Observation |
+|---|---|
+| 8100 | Handshake with two LE32 fields 185 and 1 |
+| 40521 | Machine info. Version occupies payload bytes 19…28. Raw identifiers excluded from exports |
+| 8023 | Screen ID, LE32. 1 home, 5 scale, 34 grinder, 35 pour, 39 calibration |
+| 8006 / 3500 / 8018 / 8020 / 3505 / 8012 | Grinder mode, start, pause, resume, stop, leave |
+| 40506 / 40507 | Motor start and stop. A pause can also emit a stop event |
+| 3502 | Grinder calibration request. An acknowledgement does not establish completion |
+| 8003 / 8500 / 8014 | Scale, tare, leave |
+| 20501 / 10507 | Float32 LE grams |
+| 8007 / 4506 / 8019 / 8021 / 4507 / 8013 | Water mode, start, pause, resume, stop, leave |
+| 40523 | Cumulative Float32 LE microlitres, divide by 1000 for ml |
+| 8102 / 8104 / 8001 / 8002 | Recipe preparation, cup bounds, upload and execute |
+| 40510 / 40511 / 40512 or 40513 | Pour start, stop and end signals |
+| 8010 / 4508 / 8103 / 8022 | Temperature display unit, water source, display level, return home |
+| 11511 | Auto/Pro selection observed with function 02. Auto payload depends on the preset |
+
+## JSON / التصدير / 导出
+
+Single runs contain `points`, `events` and `status`. Comparison exports put two runs in `tests`, A then B. Use the included `web/data/trials.json` as fixtures under A, B and brew. Time is virtual milliseconds. No packet timing is inferred from chart index.
+
+- Point = `[ms, screen, rpm, ground_g, water_ml, weight_g, controller_C, target_C]`.
+- Event = `[ms, TX_or_RX, command, status_or_null, payload_hex]`. Only selected events are logged. Frequent water and weight readings are sampled into points. The brew replay includes selected responses only. Its weight column comes from the virtual load model. Missing measurements are null.
+- `done` means the scenario's checks ended. It does not certify the sensor model.
+
+### iOS / macOS · Swift
+
+Decode a four-byte measurement after validating frame length, command and CRC. Do not use the same scale factor for weight and water.
+
+```swift
+func measurement(_ bytes: [UInt8], command: Int) -> Float? {
+    guard bytes.count == 4, [40523, 20501, 10507].contains(command) else { return nil }
+    let bits = bytes.enumerated().reduce(UInt32(0)) { result, item in
+        result | (UInt32(item.element) << (8 * item.offset))
+    }
+    let value = Float(bitPattern: bits)
+    guard value.isFinite else { return nil }
+    return command == 40523 ? value / 1000 : value
+}
+```
+
+### Desktop · Python
+
+```python
+import json
+from pathlib import Path
+data = json.loads(Path("web/data/trials.json").read_text())
+for slot in ("A", "B"):
+    rx = {row[2]: row[0] for row in data[slot]["events"] if row[1] == "RX"}
+    print(slot, (rx[40507] - rx[40506]) / 1000, "s")
+```
+
+### Wi-Fi
+
+لا توجد عيّنات موثقة لرسائل الماكينة عبر Wi-Fi. المنفذ المحلي 8765 للواجهة فقط. لا نستنتج عنوان ماكينة أو بروتوكول Wi-Fi من عنوان الخادم المحلي أو من واجهات الشركة السحابية.
+
+Wi-Fi traffic has not been validated. Port 8765 belongs to the local web UI only. 当前未验证 Wi-Fi 数据，8765 仅用于本地网页。
